@@ -1,91 +1,62 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Symbio\OrangeGate\TranslationBundle\Form\Type;
 
-use Symfony\Component\Form\FormView,
-    Symfony\Component\Form\AbstractType,
-    Symfony\Component\Form\FormInterface,
-    Symfony\Component\Form\FormBuilderInterface,
-    Symfony\Component\OptionsResolver\OptionsResolverInterface,
-    Symbio\OrangeGate\TranslationBundle\TranslationForm\TranslationForm,
-    Symbio\OrangeGate\TranslationBundle\Form\EventListener\TranslationsFormsListener;
+use Symbio\OrangeGate\TranslationBundle\Form\EventListener\TranslationsFormsListener;
+use Symbio\OrangeGate\TranslationBundle\TranslationForm\TranslationForm;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- *
- * @author David ALLIX
- */
 class TranslationsFormsType extends AbstractType
 {
-    private $translationForm;
-    private $translationsListener;
-    private $locales;
-    private $defaultLocale;
-    private $requiredLocales;
-
-    /**
-     *
-     * @param \Symbio\OrangeGate\TranslationBundle\TranslationForm\TranslationForm $translationForm
-     * @param \Symbio\OrangeGate\TranslationBundle\Form\EventListener\TranslationsFormsListener $translationsListener
-     * @param array $locales
-     * @param string $defaultLocale
-     * @param array $requiredLocales
-     */
-    public function __construct(TranslationForm $translationForm, TranslationsFormsListener $translationsListener, array $locales, $defaultLocale, array $requiredLocales = array())
-    {
-        $this->translationForm = $translationForm;
-        $this->translationsListener = $translationsListener;
-        $this->locales = $locales;
-        $this->defaultLocale = $defaultLocale;
-        $this->requiredLocales = $requiredLocales;
+    public function __construct(
+        private readonly TranslationForm $translationForm,
+        private readonly TranslationsFormsListener $translationsListener,
+        private readonly array $locales,
+        private readonly string $defaultLocale,
+        private readonly array $requiredLocales = [],
+    ) {
     }
 
-    /**
-     *
-     * @param \Symfony\Component\Form\FormBuilderInterface $builder
-     * @param array $options
-     */
-    public function buildForm(FormBuilderInterface $builder, array $options)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder->addEventSubscriber($this->translationsListener);
 
         $formsOptions = $this->translationForm->getFormsOptions($options);
         foreach ($options['locales'] as $locale) {
             if (isset($formsOptions[$locale])) {
-                $builder->add($locale, $options['form_type'],
-                    $formsOptions[$locale] + array('required' => in_array($locale, $options['required_locales']))
+                $builder->add(
+                    $locale,
+                    $options['form_type'],
+                    $formsOptions[$locale] + ['required' => \in_array($locale, $options['required_locales'], true)]
                 );
             }
         }
     }
 
-    /**
-     *
-     * @param \Symfony\Component\Form\FormView $view
-     * @param \Symfony\Component\Form\FormInterface $form
-     * @param array $options
-     */
-    public function buildView(FormView $view, FormInterface $form, array $options)
+    public function buildView(FormView $view, FormInterface $form, array $options): void
     {
         $view->vars['default_locale'] = $this->defaultLocale;
         $view->vars['required_locales'] = $options['required_locales'];
     }
 
-    /**
-     *
-     * @param \Symfony\Component\OptionsResolver\OptionsResolverInterface $resolver
-     */
-    public function setDefaultOptions(OptionsResolverInterface $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(array(
+        $resolver->setDefaults([
             'by_reference' => false,
             'locales' => $this->locales,
             'required_locales' => $this->requiredLocales,
             'form_type' => null,
-            'form_options' => array(),
-        ));
+            'form_options' => [],
+        ]);
     }
 
-    public function getName()
+    public function getBlockPrefix(): string
     {
         return 'orangegate_translationsForms';
     }

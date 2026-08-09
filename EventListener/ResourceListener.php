@@ -1,23 +1,35 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Symbio\OrangeGate\TranslationBundle\EventListener;
 
-use Symfony\Component\HttpKernel\Event\GetResponseEvent;
-use Symfony\Component\DependencyInjection\ContainerInterface as Container;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ResourceListener
 {
-	private $container;
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+        private readonly RequestStack $requestStack,
+    ) {
+    }
 
-	public function __construct(Container $container)
-	{
-		$this->container = $container;
-	}
-
-    public function onKernelRequest(GetResponseEvent $event)
+    public function onKernelRequest(RequestEvent $event): void
     {
-    	$this->container->get('translator')->addResource('db', null, $this->container->get('request')->getLocale(), 'messages');
+        if (!$event->isMainRequest()) {
+            return;
+        }
 
-    	$this->container->get('translator')->addResource('db', null, $this->container->get('request')->getLocale(), 'validators');
+        $request = $this->requestStack->getCurrentRequest();
+        if (null === $request) {
+            return;
+        }
+
+        $locale = $request->getLocale();
+
+        $this->translator->addResource('db', '', $locale, 'messages');
+        $this->translator->addResource('db', '', $locale, 'validators');
     }
 }

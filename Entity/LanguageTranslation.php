@@ -1,155 +1,89 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Symbio\OrangeGate\TranslationBundle\Entity;
 
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * LanguageTranslation
- *
- * @ORM\Table()
- * @ORM\Entity(repositoryClass="Symbio\OrangeGate\TranslationBundle\Entity\LanguageTranslationRepository")
- */
+#[ORM\Entity(repositoryClass: LanguageTranslationRepository::class)]
+#[ORM\Table(name: 'language_translation')]
 class LanguageTranslation
 {
-    /**
-     * @var integer
-     *
-     * @ORM\Column(name="id", type="integer")
-     * @ORM\Id
-     * @ORM\GeneratedValue(strategy="AUTO")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: Types::INTEGER)]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
+    private ?int $id = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="catalogue", type="string", length=255)
-     */
-    private $catalogue = "messages";
+    #[ORM\Column(name: 'catalogue', type: Types::STRING, length: 255)]
+    private string $catalogue = 'messages';
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="translation", type="text", nullable=true)
-     */
-    private $translation;
+    #[ORM\Column(name: 'translation', type: Types::TEXT, nullable: true)]
+    private ?string $translation = null;
 
-    /**
-     * @ORM\Column(name="language", type="string", length=20)
-     */
-    private $language;
+    #[ORM\Column(name: 'language', type: Types::STRING, length: 20)]
+    private ?string $language = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="Symbio\OrangeGate\TranslationBundle\Entity\LanguageToken", inversedBy="translations", fetch="EAGER")
-     */
-    private $languageToken;
+    #[ORM\ManyToOne(targetEntity: LanguageToken::class, inversedBy: 'translations', fetch: 'EAGER')]
+    #[ORM\JoinColumn(name: 'language_token_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    private ?LanguageToken $languageToken = null;
 
-
-    /**
-     * Get id
-     *
-     * @return integer
-     */
-    public function getId()
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * Set catalogue
-     *
-     * @param string $catalogue
-     * @return LanguageTranslation
-     */
-    public function setCatalogue($catalogue)
+    public function setCatalogue(string $catalogue): self
     {
         $this->catalogue = $catalogue;
 
         return $this;
     }
 
-    /**
-     * Get catalogue
-     *
-     * @return string
-     */
-    public function getCatalogue()
+    public function getCatalogue(): string
     {
         return $this->catalogue;
     }
 
-    /**
-     * Set translation
-     *
-     * @param string $translation
-     * @return LanguageTranslation
-     */
-    public function setTranslation($translation)
+    public function setTranslation(?string $translation): self
     {
         $this->translation = $translation;
 
         return $this;
     }
 
-    /**
-     * Get translation
-     *
-     * @return string
-     */
-    public function getTranslation()
+    public function getTranslation(): ?string
     {
         return $this->translation;
     }
 
-    /**
-     * Set language
-     *
-     * @param string $language
-     * @return LanguageTranslation
-     */
-    public function setLanguage($language)
+    public function setLanguage(?string $language): self
     {
         $this->language = $language;
 
         return $this;
     }
 
-    /**
-     * Get language
-     *
-     * @return string
-     */
-    public function getLanguage()
+    public function getLanguage(): ?string
     {
         return $this->language;
     }
 
-    /**
-     * Set languageToken
-     *
-     * @param \Symbio\OrangeGate\TranslationBundle\Entity\LanguageToken $languageToken
-     * @return LanguageTranslation
-     */
-    public function setLanguageToken(\Symbio\OrangeGate\TranslationBundle\Entity\LanguageToken $languageToken = null)
+    public function setLanguageToken(?LanguageToken $languageToken): self
     {
         $this->languageToken = $languageToken;
 
         return $this;
     }
 
-    /**
-     * Get languageToken
-     *
-     * @return \Symbio\OrangeGate\TranslationBundle\Entity\LanguageToken
-     */
-    public function getLanguageToken()
+    public function getLanguageToken(): ?LanguageToken
     {
         return $this->languageToken;
     }
 
-    public function __toString()
+    public function __toString(): string
     {
-        return $this->language." - ".$this->translation;
+        return $this->language.' - '.$this->translation;
     }
 }

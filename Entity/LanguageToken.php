@@ -1,158 +1,100 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Symbio\OrangeGate\TranslationBundle\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symbio\OrangeGate\PageBundle\Entity\Site;
 
-/**
- * LanguageToken
- *
- * @ORM\Table()
- * @ORM\Entity(repositoryClass="Symbio\OrangeGate\TranslationBundle\Entity\LanguageTokenRepository")
- */
+#[ORM\Entity(repositoryClass: LanguageTokenRepository::class)]
+#[ORM\Table(name: 'language_token')]
 class LanguageToken
 {
-    /**
-     * @var integer
-     *
-     * @ORM\Column(name="id", type="integer")
-     * @ORM\Id
-     * @ORM\GeneratedValue(strategy="AUTO")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: Types::INTEGER)]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
+    private ?int $id = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="token", type="string", length=255, unique=true)
-     */
-    private $token;
+    #[ORM\Column(name: 'token', type: Types::STRING, length: 255, unique: true)]
+    private ?string $token = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="Symbio\OrangeGate\PageBundle\Entity\Site", cascade={"persist"})
-     * @ORM\JoinColumn(name="site_id", referencedColumnName="id", onDelete="CASCADE")
-     */
-    protected $site;
+    #[ORM\ManyToOne(targetEntity: Site::class, cascade: ['persist'])]
+    #[ORM\JoinColumn(name: 'site_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    protected ?Site $site = null;
 
-    /**
-     *
-     * @ORM\OneToMany(targetEntity="Symbio\OrangeGate\TranslationBundle\Entity\LanguageTranslation", mappedBy="languageToken", fetch="EAGER", cascade={"persist"})
-     */
-    private $translations;
+    /** @var Collection<int, LanguageTranslation> */
+    #[ORM\OneToMany(targetEntity: LanguageTranslation::class, mappedBy: 'languageToken', fetch: 'EAGER', cascade: ['persist'])]
+    private Collection $translations;
 
-    private $export_translations;
-
-    /**
-     * Constructor
-     */
     public function __construct()
     {
-        $this->translations = new \Doctrine\Common\Collections\ArrayCollection();
+        $this->translations = new ArrayCollection();
     }
 
-    /**
-     * Get id
-     *
-     * @return integer
-     */
-    public function getId()
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * Set token
-     *
-     * @param string $token
-     * @return LanguageToken
-     */
-    public function setToken($token)
+    public function setToken(?string $token): self
     {
         $this->token = $token;
 
         return $this;
     }
 
-    /**
-     * Get token
-     *
-     * @return string
-     */
-    public function getToken()
+    public function getToken(): ?string
     {
         return $this->token;
     }
 
-    /**
-     * Add translations
-     *
-     * @param \Symbio\OrangeGate\TranslationBundle\Entity\LanguageTranslation $translations
-     * @return LanguageToken
-     */
-    public function addTranslation(\Symbio\OrangeGate\TranslationBundle\Entity\LanguageTranslation $translations)
+    public function addTranslation(LanguageTranslation $translation): self
     {
-        $this->translations[] = $translations;
+        $this->translations[] = $translation;
 
         return $this;
     }
 
-    /**
-     * Remove translations
-     *
-     * @param \Symbio\OrangeGate\TranslationBundle\Entity\LanguageTranslation $translations
-     */
-    public function removeTranslation(\Symbio\OrangeGate\TranslationBundle\Entity\LanguageTranslation $translations)
+    public function removeTranslation(LanguageTranslation $translation): void
     {
-        $this->translations->removeElement($translations);
+        $this->translations->removeElement($translation);
     }
 
-    /**
-     * Get translations
-     *
-     * @return \Doctrine\Common\Collections\Collection
-     */
-    public function getTranslations()
+    /** @return Collection<int, LanguageTranslation> */
+    public function getTranslations(): Collection
     {
         return $this->translations;
     }
 
-    public function getExportTranslations()
+    public function getExportTranslations(): string
     {
-        $results = array();
+        $results = [];
 
-        foreach($this->translations as $trans) {
+        foreach ($this->translations as $trans) {
             $results[] = $trans->getTranslation();
         }
 
         return implode(',', $results);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
-        return $this->token;
+        return (string) $this->token;
     }
 
-    /**
-     * Get site
-     *
-     * @return mixed
-     */
-    public function getSite()
+    public function getSite(): ?Site
     {
         return $this->site;
     }
 
-    /**
-     * Set site
-     *
-     * @param mixed $site
-     * @return LanguageToken
-     */
-    public function setSite($site)
+    public function setSite(?Site $site): self
     {
         $this->site = $site;
+
         return $this;
     }
-
-
 }

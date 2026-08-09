@@ -2,9 +2,9 @@
 
 namespace Symbio\OrangeGate\TranslationBundle\TranslationForm;
 
-use Symfony\Component\Form\FormRegistry,
+use Symfony\Component\Form\FormRegistryInterface,
     Symfony\Component\Form\FormBuilderInterface,
-    Doctrine\Common\Persistence\ManagerRegistry,
+    Doctrine\Persistence\ManagerRegistry,
     Doctrine\Common\Util\ClassUtils;
 
 class TranslationForm implements TranslationFormInterface
@@ -17,7 +17,7 @@ class TranslationForm implements TranslationFormInterface
      * @param \Symfony\Component\Form\FormRegistry $formRegistry
      * @param \Doctrine\Common\Persistence\ManagerRegistry $managerRegistry
      */
-    public function __construct(FormRegistry $formRegistry, ManagerRegistry $managerRegistry)
+    public function __construct(FormRegistryInterface $formRegistry, ManagerRegistry $managerRegistry)
     {
         $this->typeGuesser = $formRegistry->getTypeGuesser();
         $this->managerRegistry = $managerRegistry;

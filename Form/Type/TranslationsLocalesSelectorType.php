@@ -1,50 +1,40 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Symbio\OrangeGate\TranslationBundle\Form\Type;
 
-use Symfony\Component\Form\AbstractType,
-    Symfony\Component\OptionsResolver\OptionsResolverInterface;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class TranslationsLocalesSelectorType extends AbstractType
 {
-    private $locales;
-    private $defaultLocale;
-
-    /**
-     *
-     * @param array $locales
-     * @param string $defaultLocale
-     */
-    public function __construct(array $locales, $defaultLocale)
-    {
-        $this->locales = $locales;
-        $this->defaultLocale = $defaultLocale;
+    public function __construct(
+        private readonly array $locales,
+        private readonly string $defaultLocale,
+    ) {
     }
 
-    /**
-     *
-     * @param \Symfony\Component\OptionsResolver\OptionsResolverInterface $resolver
-     */
-    public function setDefaultOptions(OptionsResolverInterface $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(array(
+        $resolver->setDefaults([
             'choices' => array_combine($this->locales, $this->locales),
             'expanded' => true,
             'multiple' => true,
-            'attr' => array(
-                'class' => "orangegate_translationsLocalesSelector"
-            )
-        ));
+            'attr' => [
+                'class' => 'orangegate_translationsLocalesSelector',
+            ],
+        ]);
     }
 
-    public function getParent()
+    public function getParent(): string
     {
-        return 'choice';
+        return ChoiceType::class;
     }
 
-    public function getName()
+    public function getBlockPrefix(): string
     {
         return 'orangegate_translationsLocalesSelector';
     }
-
 }

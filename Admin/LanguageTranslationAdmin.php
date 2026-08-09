@@ -1,86 +1,82 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Symbio\OrangeGate\TranslationBundle\Admin;
 
-use Sonata\PageBundle\Model\SiteManagerInterface;
-use Symbio\OrangeGate\AdminBundle\Admin\Admin as BaseAdmin;
-use Sonata\AdminBundle\Admin\AdminInterface;
-use Sonata\AdminBundle\Route\RouteCollection;
-use Symbio\OrangeGate\PageBundle\Entity\SitePool;
-use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Routing\Exception\RouteNotFoundException;
+use Sonata\AdminBundle\Datagrid\DatagridMapper;
 use Sonata\AdminBundle\Datagrid\ListMapper;
 use Sonata\AdminBundle\Form\FormMapper;
 use Sonata\AdminBundle\Show\ShowMapper;
-use Sonata\AdminBundle\Datagrid\DatagridMapper;
+use Symbio\OrangeGate\AdminBundle\Admin\Admin as BaseAdmin;
+use Symbio\OrangeGate\PageBundle\Entity\SitePool;
+use Symbio\OrangeGate\TranslationBundle\Entity\LanguageTranslation;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 
-use Knp\Menu\ItemInterface as MenuItemInterface;
-
+/**
+ * @extends BaseAdmin<LanguageTranslation>
+ */
 class LanguageTranslationAdmin extends BaseAdmin
 {
-    protected $sitePool;
+    private ?SitePool $sitePool = null;
 
-    public function __construct($code, $class, $baseControllerName, SitePool $sitePool)
+    protected function configureFormFields(FormMapper $form): void
     {
-        parent::__construct($code, $class, $baseControllerName);
-        $this->sitePool = $sitePool;
-    }
+        $currentSite = $this->sitePool?->getCurrentSite($this->getRequest());
+        $locales = [];
 
-    protected function configureFormFields(FormMapper $formMapper)
-    {
-        $currentSite = $this->sitePool->getCurrentSite($this->getRequest());
-        $locales = array();
-
-        foreach ($currentSite->getLanguageVersions() as $lv) {
-            $locales[$lv->getLocale()] = $lv->getName();
+        if ($currentSite) {
+            foreach ($currentSite->getLanguageVersions() as $lv) {
+                $locales[$lv->getName()] = $lv->getLocale();
+            }
         }
 
-        $formMapper
-            ->add('language', 'choice', array('label' => 'Jazyk', 'expanded' => false, 'choices' => $locales))
-            ->add('translation', 'text', array('label' => 'Překlad'))
-            ;
+        $form
+            ->add('language', ChoiceType::class, [
+                'label' => 'Jazyk',
+                'expanded' => false,
+                'choices' => $locales,
+            ])
+            ->add('translation', TextType::class, ['label' => 'Překlad']);
     }
 
-    // Fields to be shown on filter forms
-    protected function configureDatagridFilters(DatagridMapper $datagridMapper)
+    protected function configureDatagridFilters(DatagridMapper $datagrid): void
     {
-        $datagridMapper
-            ->add('language')
-        ;
+        $datagrid->add('language');
     }
 
-    public function getExportFields()
+    protected function configureExportFields(): array
     {
-        return array(
-                'language',
-                'translation',
-        );
+        return [
+            'language',
+            'translation',
+        ];
     }
 
-
-    // Fields to be shown on lists
-    protected function configureListFields(ListMapper $listMapper)
+    protected function configureListFields(ListMapper $list): void
     {
-        $listMapper
+        $list
             ->addIdentifier('language')
             ->addIdentifier('translation')
-            ->add('_action', 'actions', array(
-                'actions' => array(
-                    'edit' => array(),
-                    'delete' => array(),
-                )
-            ))
-        ;
+            ->add(ListMapper::NAME_ACTIONS, null, [
+                'actions' => [
+                    'edit' => [],
+                    'delete' => [],
+                ],
+            ]);
     }
 
-
-    // Fields to be shown on revisions
-    protected function configureShowFields(ShowMapper $showMapper)
+    protected function configureShowFields(ShowMapper $show): void
     {
-        $showMapper
+        $show
             ->add('id')
-            ->add('language', null, array('label' => 'Language'))
-            ->add('translation', null, array('label' => 'Translation'))
-        ;
+            ->add('language', null, ['label' => 'Language'])
+            ->add('translation', null, ['label' => 'Translation']);
+    }
+
+    public function setSitePool(SitePool $sitePool): void
+    {
+        $this->sitePool = $sitePool;
     }
 }

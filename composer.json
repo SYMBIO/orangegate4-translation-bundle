@@ -2,7 +2,12 @@
     "name": "symbio/orangegate4-translation-bundle",
     "type": "symfony-bundle",
     "description": "SYMBIO OrangeGateTranslationBundle",
-    "keywords": ["Admin Generator", "admin", "orangegate", "bootstrap"],
+    "keywords": [
+        "Admin Generator",
+        "admin",
+        "orangegate",
+        "bootstrap"
+    ],
     "homepage": "http://www.symbiodigital.com/",
     "license": "MIT",
     "authors": [
@@ -13,20 +18,23 @@
         }
     ],
     "require": {
-        "symfony/symfony": "~2.5",
-        "doctrine/orm": "~2.4,<2.5",
-        "symbio/orangegate4-admin-bundle": "~1.0@dev"
+        "php": "^8.5",
+        "symfony/framework-bundle": "7.4.*",
+        "a2lix/translation-form-bundle": "^4.0",
+        "symbio/orangegate4-admin-bundle": "^4.1 || 4.1.x-dev || dev-feature/php-8-5-upgrade || dev-master"
     },
-    "require-dev": {
-    },
-    "suggest": {
-    },
+    "require-dev": {},
+    "suggest": {},
     "autoload": {
-        "psr-4": { "Symbio\\OrangeGate\\TranslationBundle\\": "" }
+        "psr-4": {
+            "Symbio\\OrangeGate\\TranslationBundle\\": ""
+        }
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "1.0.x-dev"
+            "dev-master": "4.1.x-dev"
         }
-    }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }

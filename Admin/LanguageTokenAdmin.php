@@ -1,173 +1,143 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Symbio\OrangeGate\TranslationBundle\Admin;
 
-use Sonata\PageBundle\Model\SiteManagerInterface;
-use Symbio\OrangeGate\AdminBundle\Admin\Admin as BaseAdmin;
-use Sonata\AdminBundle\Admin\AdminInterface;
-use Sonata\AdminBundle\Route\RouteCollection;
-use Symbio\OrangeGate\PageBundle\Entity\SitePool;
-use Symfony\Component\Routing\Exception\RouteNotFoundException;
+use Sonata\AdminBundle\Datagrid\DatagridMapper;
 use Sonata\AdminBundle\Datagrid\ListMapper;
 use Sonata\AdminBundle\Form\FormMapper;
+use Sonata\AdminBundle\Form\Type\CollectionType;
 use Sonata\AdminBundle\Show\ShowMapper;
-use Sonata\AdminBundle\Datagrid\DatagridMapper;
+use Sonata\PageBundle\Model\SiteInterface;
+use Sonata\PageBundle\Model\SiteManagerInterface;
+use Symbio\OrangeGate\AdminBundle\Admin\Admin as BaseAdmin;
+use Symbio\OrangeGate\PageBundle\Entity\SitePool;
+use Symbio\OrangeGate\TranslationBundle\Entity\LanguageToken;
+use Symfony\Component\Finder\Finder;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\KernelInterface;
 
-use Knp\Menu\ItemInterface as MenuItemInterface;
-
+/**
+ * @extends BaseAdmin<LanguageToken>
+ */
 class LanguageTokenAdmin extends BaseAdmin
 {
-    protected $siteManager;
-    protected $sitePool;
+    private ?SiteManagerInterface $siteManager = null;
+    private ?SitePool $sitePool = null;
+    private ?KernelInterface $kernel = null;
 
-    protected function configureFormFields(FormMapper $formMapper)
+    protected function configureFormFields(FormMapper $form): void
     {
         $site = $this->getSite();
         if (!$site) {
-            $formMapper
-                ->add('token', 'text', array('label' => 'Key'));
+            $form->add('token', TextType::class, ['label' => 'Key']);
         } else {
-            $formMapper
-                ->add('token', 'text', array('label' => 'Key', 'data' => strtolower($site->getSlug()).'.'));
+            $form->add('token', TextType::class, [
+                'label' => 'Key',
+                'data' => strtolower($site->getSlug()).'.',
+            ]);
         }
-        $formMapper
-            ->add('translations', 'sonata_type_collection', array(), array(
-                'edit' => 'inline',
-                'inline' => 'table',
-                'sortable'  => 'position',
-                'admin_code' => 'orangegate.admin.translation'
-            ));
+
+        $form->add('translations', CollectionType::class, [
+            'by_reference' => false,
+        ], [
+            'edit' => 'inline',
+            'inline' => 'table',
+            'sortable' => 'position',
+            'admin_code' => 'orangegate.admin.translation',
+        ]);
     }
 
-    // Fields to be shown on filter forms
-    protected function configureDatagridFilters(DatagridMapper $datagridMapper)
+    protected function configureDatagridFilters(DatagridMapper $datagrid): void
     {
-        $datagridMapper
+        $datagrid
             ->add('token')
-            ->add('site', null, array(
+            ->add('site', null, [
                 'show_filter' => false,
-            ))
-        ;
+            ]);
     }
 
-    public function getExportFields()
+    protected function configureExportFields(): array
     {
         $results = $this->getModelManager()->getExportFields($this->getClass());
         $results[] = 'export_translations';
+
         return $results;
     }
 
-
-    // Fields to be shown on lists
-    protected function configureListFields(ListMapper $listMapper)
+    protected function configureListFields(ListMapper $list): void
     {
-        $listMapper
+        $list
             ->addIdentifier('token')
-            ->add('_action', 'actions', array(
-                'actions' => array(
-                    'edit' => array(),
-                    'delete' => array(),
-                )
-            ))
-        ;
+            ->add(ListMapper::NAME_ACTIONS, null, [
+                'actions' => [
+                    'edit' => [],
+                    'delete' => [],
+                ],
+            ]);
     }
 
-    // Fields to be shown on revisions
-    protected function configureShowFields(ShowMapper $showMapper)
+    protected function configureShowFields(ShowMapper $show): void
     {
-        $showMapper
+        $show
             ->add('id')
-            ->add('token', null, array('label' => 'Key'))
-        ;
+            ->add('token', null, ['label' => 'Key']);
     }
 
-    public function prePersist($object)
+    public function prePersist(object $object): void
     {
-        $em = $this->modelManager->getEntityManager('SymbioOrangeGateTranslationBundle:LanguageToken');
-        $site = $this->sitePool->getCurrentSite($this->getRequest());
+        $this->clearTranslationCache();
 
-        $container = $this->getConfigurationPool()->getContainer();
-        $cacheDir = $container->get('kernel')->getCacheDir();
-        $finder = new \Symfony\Component\Finder\Finder();
-        $finder->in(array($cacheDir . "/../*/translations"))->files();
-
-        foreach($finder as $file){
-            unlink($file->getRealpath());
-        }
-
-        if (is_dir($cacheDir.'/translations')) {
-            rmdir($cacheDir.'/translations');
-        }
+        $site = $this->sitePool?->getCurrentSite($this->getRequest());
 
         foreach ($object->getTranslations() as $tr) {
             $tr->setLanguageToken($object);
         }
-        $object->setSite($site);
+
+        if ($site) {
+            $object->setSite($site);
+        }
     }
 
-    public function preUpdate($object)
+    public function preUpdate(object $object): void
     {
-        $em = $this->modelManager->getEntityManager('SymbioOrangeGateTranslationBundle:LanguageToken');
-
-        $container = $this->getConfigurationPool()->getContainer();
-        $cacheDir = $container->get('kernel')->getCacheDir();
-        $finder = new \Symfony\Component\Finder\Finder();
-        $finder->in(array($cacheDir . "/../*/translations"))->files();
-
-        foreach($finder as $file){
-            unlink($file->getRealpath());
-        }
-
-        if (is_dir($cacheDir.'/translations')) {
-            rmdir($cacheDir.'/translations');
-        }
+        $this->clearTranslationCache();
 
         foreach ($object->getTranslations() as $tr) {
             $tr->setLanguageToken($object);
         }
     }
 
-    public function getNewInstance()
+    protected function alterNewInstance(object $object): void
     {
-        $instance = parent::getNewInstance();
-
-        if (!$this->hasRequest()) {
-            return $instance;
-        }
-
         if ($site = $this->getSite()) {
-            $instance->setSite($site);
+            $object->setSite($site);
         }
-
-
-        return $instance;
     }
 
-    /**
-     * @return SiteInterface
-     *
-     * @throws \RuntimeException
-     */
-    public function getSite()
+    public function getSite(): SiteInterface|false
     {
         if (!$this->hasRequest()) {
             return false;
         }
 
+        $request = $this->getRequest();
         $siteId = null;
 
-        if ($this->getRequest()->getMethod() == 'POST') {
-            $values = $this->getRequest()->get($this->getUniqid());
-            $siteId = isset($values['site']) ? $values['site'] : null;
+        if (Request::METHOD_POST === $request->getMethod()) {
+            $values = $request->get($this->getUniqid());
+            $siteId = $values['site'] ?? null;
         }
 
-        $siteId = (null !== $siteId) ? $siteId : $this->getRequest()->get('siteId');
+        $siteId = null !== $siteId ? $siteId : $request->get('siteId');
 
         if ($siteId) {
-            $site = $this->siteManager->findOneBy(array('id' => $siteId));
+            $site = $this->siteManager?->findOneBy(['id' => $siteId]);
 
             if (!$site) {
-                throw new \RuntimeException('Unable to find the site with id=' . $this->getRequest()->get('siteId'));
+                throw new \RuntimeException('Unable to find the site with id='.$request->get('siteId'));
             }
 
             return $site;
@@ -176,16 +146,37 @@ class LanguageTokenAdmin extends BaseAdmin
         return false;
     }
 
-    /**
-     * @param \Sonata\PageBundle\Model\SiteManagerInterface $siteManager
-     */
-    public function setSiteManager(SiteManagerInterface $siteManager)
+    public function setSiteManager(SiteManagerInterface $siteManager): void
     {
         $this->siteManager = $siteManager;
     }
 
-    public function setSitePool(SitePool $sitePool)
+    public function setSitePool(SitePool $sitePool): void
     {
         $this->sitePool = $sitePool;
+    }
+
+    public function setKernel(KernelInterface $kernel): void
+    {
+        $this->kernel = $kernel;
+    }
+
+    private function clearTranslationCache(): void
+    {
+        if (null === $this->kernel) {
+            return;
+        }
+
+        $cacheDir = $this->kernel->getCacheDir();
+        $finder = new Finder();
+        $finder->in([$cacheDir.'/../../*/translations'])->files();
+
+        foreach ($finder as $file) {
+            unlink($file->getRealPath());
+        }
+
+        if (is_dir($cacheDir.'/translations')) {
+            rmdir($cacheDir.'/translations');
+        }
     }
 }

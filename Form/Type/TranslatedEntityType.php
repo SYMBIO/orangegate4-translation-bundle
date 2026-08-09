@@ -1,49 +1,44 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Symbio\OrangeGate\TranslationBundle\Form\Type;
 
-use Symfony\Component\Form\AbstractType,
-    Symfony\Component\OptionsResolver\OptionsResolverInterface,
-    Symfony\Component\OptionsResolver\Options,
-    Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\EntityType;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\OptionsResolver\Options;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * Translated entity
- */
 class TranslatedEntityType extends AbstractType
 {
-    private $request;
-
-    public function setRequest(Request $request = null)
-    {
-        $this->request = $request;
+    public function __construct(
+        private readonly RequestStack $requestStack,
+    ) {
     }
 
-    /**
-     *
-     * @param \Symfony\Component\OptionsResolver\OptionsResolverInterface $resolver
-     */
-    public function setDefaultOptions(OptionsResolverInterface $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(array(
+        $resolver->setDefaults([
             'translation_path' => 'translations',
             'translation_property' => null,
-            'property' => function(Options $options) {
-                if (null === $this->request) {
-                    throw new \Exception('Error while getting request');
+            'property' => function (Options $options): string {
+                $request = $this->requestStack->getCurrentRequest();
+                if (null === $request) {
+                    throw new \RuntimeException('Error while getting request');
                 }
 
-                return $options['translation_path'] .'['. $this->request->getLocale() .'].'. $options['translation_property'];
+                return $options['translation_path'].'['.$request->getLocale().'].'.$options['translation_property'];
             },
-        ));
+        ]);
     }
 
-    public function getParent()
+    public function getParent(): string
     {
-        return 'entity';
+        return EntityType::class;
     }
 
-    public function getName()
+    public function getBlockPrefix(): string
     {
         return 'orangegate_translatedEntity';
     }

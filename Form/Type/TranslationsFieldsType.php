@@ -1,22 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Symbio\OrangeGate\TranslationBundle\Form\Type;
 
-use Symfony\Component\Form\AbstractType,
-    Symfony\Component\Form\FormBuilderInterface,
-    Symfony\Component\OptionsResolver\OptionsResolverInterface;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * Translations fields
- */
 class TranslationsFieldsType extends AbstractType
 {
-    /**
-     *
-     * @param \Symfony\Component\Form\FormBuilderInterface $builder
-     * @param array $options
-     */
-    public function buildForm(FormBuilderInterface $builder, array $options)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         foreach ($options['fields'] as $fieldName => $fieldConfig) {
             if ($fieldConfig instanceof FormBuilderInterface) {
@@ -30,18 +24,14 @@ class TranslationsFieldsType extends AbstractType
         }
     }
 
-    /**
-     *
-     * @param \Symfony\Component\OptionsResolver\OptionsResolverInterface $resolver
-     */
-    public function setDefaultOptions(OptionsResolverInterface $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(array(
-            'fields' => array(),
-        ));
+        $resolver->setDefaults([
+            'fields' => [],
+        ]);
     }
 
-    public function getName()
+    public function getBlockPrefix(): string
     {
         return 'orangegate_translationsFields';
     }

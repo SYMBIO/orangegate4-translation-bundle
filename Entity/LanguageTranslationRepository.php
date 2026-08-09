@@ -18,7 +18,9 @@ class LanguageTranslationRepository extends EntityRepository
      * @param type $domain
      */
     public function getTranslations($language, $catalogue = "messages"){
-        $query = $this->getEntityManager()->createQuery("SELECT t FROM SymbioOrangeGateTranslationBundle:LanguageTranslation t WHERE t.language = :language AND t.catalogue = :catalogue");
+        $query = $this->getEntityManager()->createQuery(
+            'SELECT t FROM Symbio\OrangeGate\TranslationBundle\Entity\LanguageTranslation t WHERE t.language = :language AND t.catalogue = :catalogue'
+        );
         $query->setParameter("language", $language);
         $query->setParameter("catalogue", $catalogue);
 

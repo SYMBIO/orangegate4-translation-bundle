@@ -1,34 +1,31 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Symbio\OrangeGate\TranslationBundle\Form\EventListener;
 
-use Symfony\Component\Form\FormEvent,
-    Symfony\Component\Form\FormEvents,
-    Symfony\Component\EventDispatcher\EventSubscriberInterface,
-    Symbio\OrangeGate\TranslationBundle\TranslationForm\TranslationForm;
+use Symbio\OrangeGate\TranslationBundle\Form\Type\TranslationsFieldsType;
+use Symbio\OrangeGate\TranslationBundle\TranslationForm\TranslationForm;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 
 class TranslationsListener implements EventSubscriberInterface
 {
-    private $translationForm;
-
-    /**
-     *
-     * @param \Symbio\OrangeGate\TranslationBundle\TranslationForm\TranslationForm $translationForm
-     */
-    public function __construct(TranslationForm $translationForm)
-    {
-        $this->translationForm = $translationForm;
+    public function __construct(
+        private readonly TranslationForm $translationForm,
+    ) {
     }
 
-    /**
-     *
-     * @param \Symfony\Component\Form\FormEvent $event
-     */
-    public function preSetData(FormEvent $event)
+    public function preSetData(FormEvent $event): void
     {
         $form = $event->getForm();
 
-        $translatableClass = $form->getParent()->getConfig()->getDataClass();
+        $translatableClass = $form->getParent()?->getConfig()->getDataClass();
+        if (null === $translatableClass) {
+            return;
+        }
+
         $translationClass = $this->getTranslationClass($translatableClass);
 
         $formOptions = $form->getConfig()->getOptions();
@@ -36,57 +33,46 @@ class TranslationsListener implements EventSubscriberInterface
 
         foreach ($formOptions['locales'] as $locale) {
             if (isset($fieldsOptions[$locale])) {
-                $form->add($locale, 'orangegate_translationsFields', array(
+                $form->add($locale, TranslationsFieldsType::class, [
                     'data_class' => $translationClass,
                     'fields' => $fieldsOptions[$locale],
-                    'required' => in_array($locale, $formOptions['required_locales'])
-                ));
+                    'required' => \in_array($locale, $formOptions['required_locales'], true),
+                ]);
             }
         }
     }
 
-    /**
-     *
-     * @param \Symfony\Component\Form\FormEvent $event
-     */
-    public function submit(FormEvent $event)
+    public function submit(FormEvent $event): void
     {
         $data = $event->getData();
 
         foreach ($data as $locale => $translation) {
-            // Remove useless Translation object
             if (!$translation) {
                 $data->removeElement($translation);
-
             } else {
-                $translation->setLocale($locale);
+                $translation->setLanguage($locale);
             }
         }
     }
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
-        return array(
+        return [
             FormEvents::PRE_SET_DATA => 'preSetData',
             FormEvents::SUBMIT => 'submit',
-        );
+        ];
     }
 
-    /**
-     *
-     * @param string $translatableClass
-     */
-    private function getTranslationClass($translatableClass)
+    private function getTranslationClass(string $translatableClass): string
     {
-        // Knp
-        if (method_exists($translatableClass, "getTranslationEntityClass")) {
+        if (method_exists($translatableClass, 'getTranslationEntityClass')) {
             return $translatableClass::getTranslationEntityClass();
+        }
 
-        // Gedmo
-        } elseif (method_exists($translatableClass, "getTranslationClass")) {
+        if (method_exists($translatableClass, 'getTranslationClass')) {
             return $translatableClass::getTranslationClass();
         }
 
-        return $translatableClass .'Translation';
+        return $translatableClass.'Translation';
     }
 }
