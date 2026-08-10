@@ -20,6 +20,8 @@ class LanguageTokenAdminController extends CRUDController
 {
     public static function getSubscribedServices(): array
     {
+        // Keys are locator ids; FQCN values are type hints. Wire key→id via
+        // container.service_subscriber tags in the app (dots are invalid as PHP types).
         return [
             'orangegate.site.pool' => SitePool::class,
             'twig' => Environment::class,
