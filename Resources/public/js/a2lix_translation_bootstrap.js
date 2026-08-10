@@ -23,6 +23,7 @@ $(function() {
             toolbar: cfg.toolbar,
             language: cfg.language,
             customConfig: cfg.customConfig === undefined ? '' : cfg.customConfig,
+            versionCheck: cfg.versionCheck === undefined ? false : cfg.versionCheck,
             height: cfg.height,
             width: cfg.width,
             extraAllowedContent: cfg.extraAllowedContent,
