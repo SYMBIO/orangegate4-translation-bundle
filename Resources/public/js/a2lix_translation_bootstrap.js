@@ -8,12 +8,28 @@ $(function() {
     });
 
     function paneOf($el) {
-        return $el.closest('.tab-pane, .orangegate_translationsFields > div, .a2lix_translationsFields > div');
+        return $el.closest('.tab-pane');
     }
 
     function isHiddenPane($el) {
         var $pane = paneOf($el);
         return $pane.length > 0 && !$pane.hasClass('active');
+    }
+
+    function snapshotConfig(instance) {
+        // Copy only serializable init options — live instance.config is unsafe after destroy().
+        var cfg = instance.config || {};
+        return {
+            toolbar: cfg.toolbar,
+            language: cfg.language,
+            customConfig: cfg.customConfig === undefined ? '' : cfg.customConfig,
+            height: cfg.height,
+            width: cfg.width,
+            extraAllowedContent: cfg.extraAllowedContent,
+            format_tags: cfg.format_tags,
+            removeButtons: cfg.removeButtons,
+            removePlugins: cfg.removePlugins
+        };
     }
 
     function restoreEditorsIn($pane) {
@@ -23,33 +39,17 @@ $(function() {
 
         $pane.find('textarea').each(function() {
             var id = this.id;
-            if (!id) {
+            if (!id || !deferredEditors[id]) {
                 return;
             }
 
-            if (deferredEditors[id]) {
-                CKEDITOR.replace(id, deferredEditors[id]);
-                delete deferredEditors[id];
-                return;
-            }
-
-            var instance = CKEDITOR.instances[id];
-            if (!instance) {
-                return;
-            }
-
-            try {
-                instance.resize('100%', instance.config.height || 200, true, false);
-            } catch (e) {
-                var config = instance.config;
-                instance.destroy(true);
-                CKEDITOR.replace(id, config);
-            }
+            CKEDITOR.replace(id, deferredEditors[id]);
+            delete deferredEditors[id];
         });
     }
 
     // CKEditor 4 often fails when replace() runs inside display:none tab panes.
-    // Tear down those instances and recreate when the locale tab is shown.
+    // Defer those instances and recreate them when the locale tab is shown.
     setTimeout(function() {
         if (typeof CKEDITOR === 'undefined') {
             return;
@@ -61,11 +61,9 @@ $(function() {
                 return;
             }
 
-            deferredEditors[id] = CKEDITOR.instances[id].config;
+            deferredEditors[id] = snapshotConfig(CKEDITOR.instances[id]);
             CKEDITOR.instances[id].destroy(true);
         });
-
-        restoreEditorsIn($('.a2lix_translationsFields > .tab-pane.active, .orangegate_translationsFields > .tab-pane.active').first());
     }, 0);
 
     $localeTabs.on('shown.bs.tab', 'a', function(evt) {
